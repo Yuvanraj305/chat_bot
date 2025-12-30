@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Multi-Contact Chat UI</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:"Poppins",sans-serif;}
+body{height:100vh;background:linear-gradient(135deg,#0f2027,#203a43,#2c5364);display:flex;align-items:center;justify-content:center;}
+.chat-app{width:95%;max-width:1200px;height:92vh;display:flex;background:rgba(255,255,255,0.12);backdrop-filter:blur(20px);border-radius:25px;overflow:hidden;box-shadow:0 40px 80px rgba(0,0,0,0.4);}
+.sidebar{width:32%;padding:20px;background:rgba(255,255,255,0.18);}
+.sidebar-header{display:flex;justify-content:space-between;align-items:center;color:#fff;margin-bottom:20px;}
+.sidebar-header h2{font-size:22px;}
+.search{width:100%;padding:10px 15px;border-radius:30px;border:none;outline:none;margin-bottom:15px;}
+.contact{display:flex;align-items:center;gap:14px;padding:12px;border-radius:16px;cursor:pointer;transition:0.3s;position:relative;}
+.contact:hover{background: rgba(255,255,255,0.25);}
+.contact img{width:50px;height:50px;border-radius:50%;object-fit:cover;border:2px solid #4f46e5;}
+.online{position:absolute;width:10px;height:10px;background:#22c55e;border-radius:50%;bottom:4px;right:4px;border:2px solid #111;}
+.contact-info{flex:1;}
+.contact-info h4{color:#fff;font-size:15px;}
+.contact-info p{font-size:12px;color:#ddd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.time{font-size:11px;color:#ccc;}
+.chat-area{width:68%;display:flex;flex-direction:column;position:relative;overflow:hidden;}
+.chat-header{display:flex;align-items:center;gap:12px;padding:15px 20px;background:rgba(255,255,255,0.25);color:#fff;z-index:2;position:relative;}
+.chat-header img{width:45px;height:45px;border-radius:50%;border:2px solid #22c55e;}
+.chat-navbar {display:flex;justify-content:center;gap:10px;padding:10px 0; background: rgba(255,255,255,0.15); border-bottom:1px solid rgba(255,255,255,0.3); z-index:2; position:relative;}
+.chat-navbar .nav-btn {padding:8px 18px; border:none; border-radius:20px; background: rgba(255,255,255,0.1); color:#fff; cursor:pointer; transition:0.3s;}
+.chat-navbar .nav-btn.active, .chat-navbar .nav-btn:hover {background: rgba(255,255,255,0.3);}
+.messages-container{flex:1;display:flex;transition: transform 0.5s ease;}
+.messages, .history-section, .settings-section{flex:0 0 100%; padding:20px; display:flex; flex-direction:column; gap:14px; overflow-y:auto;}
+.message{max-width:65%;padding:12px 16px;font-size:14px;border-radius:18px;position:relative;}
+.message span{display:block;font-size:10px;margin-top:4px;opacity:0.7;}
+.received{align-self:flex-start;background:#ffffff;color:#333;border-bottom-left-radius:4px;}
+.sent{align-self:flex-end;background:linear-gradient(135deg,#4f46e5,#6366f1);color:#fff;border-bottom-right-radius:4px;}
+.seen{font-size:11px;text-align:right;margin-top:4px;opacity:0.8;}
+.image-message img{width:220px;border-radius:15px;margin-top:6px;}
+.chat-input{display:flex;align-items:center;gap:10px;padding:15px;background:rgba(255,255,255,0.25);}
+.chat-input input[type="text"]{flex:1;padding:12px 18px;border-radius:30px;border:none;outline:none;}
+.chat-input button{padding:12px 22px;border-radius:30px;border:none;background:linear-gradient(135deg,#4f46e5,#6366f1);color:#fff;cursor:pointer;transition:0.3s;}
+.chat-input button:hover{transform:scale(1.05);}
+.messages::-webkit-scrollbar, .history-section::-webkit-scrollbar, .settings-section::-webkit-scrollbar{width:6px;}
+.messages::-webkit-scrollbar-thumb, .history-section::-webkit-scrollbar-thumb, .settings-section::-webkit-scrollbar-thumb{background: rgba(255,255,255,0.35); border-radius:10px;}
+@media(max-width:900px){.sidebar{display:none;}.chat-area{width:100%;}}
+</style>
+</head>
+<body>
+
+<div class="chat-app">
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sidebar-header"><h2>Chats</h2></div>
+    <input class="search" type="text" placeholder="Search contacts...">
+    <div id="contactList"></div>
+  </div>
+
+  <!-- CHAT AREA -->
+  <div class="chat-area">
+    <!-- CHAT HEADER -->
+    <div class="chat-header">
+      <img id="contactAvatar" src="" alt="user">
+      <div>
+        <h4 id="contactName"></h4>
+        <small id="contactStatus" style="opacity:.7;">Online</small>
+      </div>
+    </div>
+
+    <!-- NAVBAR -->
+    <div class="chat-navbar">
+      <button class="nav-btn active" data-index="0">🏠 Home</button>
+      <button class="nav-btn" data-index="1">📜 History</button>
+      <button class="nav-btn" data-index="2">⚙️ Settings</button>
+    </div>
+
+    <!-- SLIDEABLE SECTIONS -->
+    <div class="messages-container" id="sectionsContainer">
+      <div class="messages" id="messages"></div>
+      <div class="history-section" id="historySection"><p style="color:#fff;">History coming soon...</p></div>
+      <div class="settings-section" id="settingsSection"><p style="color:#fff;">Settings coming soon...</p></div>
+    </div>
+
+    <!-- INPUT -->
+    <div class="chat-input">
+      <input type="text" id="messageInput" placeholder="Type a message...">
+      <input type="file" id="imageInput" accept="image/*" style="display:none">
+      <button id="imageBtn">📷</button>
+      <button id="voiceBtn">🎤</button>
+      <button id="sendBtn">Send</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const contacts = [
+  {id:1, name:"Visakan", avatar:"https://i.pravatar.cc/150?img=3", messages:[
+    {type:"received", content:"Hey 👋 How are you?", time:"10:30 AM"},
+    {type:"sent", content:"I'm good! Working on a new UI 😎", time:"10:31 AM", seen:true}
+  ]},
+  {id:2, name:"Emma", avatar:"https://i.pravatar.cc/150?img=5", messages:[
+    {type:"received", content:"Sent you the files 📎", time:"Yesterday"}
+  ]},
+  {id:3, name:"Tom Holland", avatar:"https://i.pravatar.cc/150?img=10", messages:[
+    {type:"received", content:"Hey, did you watch the new movie?", time:"Today 09:15 AM"}
+  ]},
+  {id:4, name:"Robert Downey Jr.", avatar:"https://i.pravatar.cc/150?img=12", messages:[
+    {type:"received", content:"Iron Man vibes! 🔥", time:"Yesterday 08:50 PM"}
+  ]},
+  {id:5, name:"Andrew Garfield", avatar:"https://i.pravatar.cc/150?img=18", messages:[
+    {type:"received", content:"Spider-Man reboot looks amazing!", time:"Today 07:30 AM"}
+  ]}
+];
+
+let currentContact = contacts[0];
+let mediaRecorder;
+let audioChunks = [];
+
+const contactList = document.getElementById("contactList");
+const messagesDiv = document.getElementById("messages");
+const contactName = document.getElementById("contactName");
+const contactAvatar = document.getElementById("contactAvatar");
+const messageInput = document.getElementById("messageInput");
+const sendBtn = document.getElementById("sendBtn");
+const imageBtn = document.getElementById("imageBtn");
+const imageInput = document.getElementById("imageInput");
+const voiceBtn = document.getElementById("voiceBtn");
+const navButtons = document.querySelectorAll(".nav-btn");
+const sectionsContainer = document.getElementById("sectionsContainer");
+
+// Initialize sidebar contacts
+contacts.forEach(c=>{
+  const div = document.createElement("div");
+  div.classList.add("contact");
+  div.innerHTML=`<div style="position:relative;"><img src="${c.avatar}"><span class="online"></span></div>
+                 <div class="contact-info"><h4>${c.name}</h4><p>${c.messages[c.messages.length-1]?.content||""}</p></div>`;
+  div.addEventListener("click",()=>switchContact(c.id));
+  contactList.appendChild(div);
+});
+
+// Switch contact
+function switchContact(id){
+  currentContact = contacts.find(c=>c.id===id);
+  contactName.textContent = currentContact.name;
+  contactAvatar.src = currentContact.avatar;
+  loadMessages();
+  slideToSection(0); // Always show Home on contact switch
+  setActiveNav(0);
+}
+
+// Load messages
+function loadMessages(){
+  messagesDiv.innerHTML="";
+  currentContact.messages.forEach(m=>{
+    appendMessage(m.content, m.type, m.type==="image", m.type==="audio"?m.url:null, m.seen);
+  });
+}
+
+// Append message
+function appendMessage(content, type, isImage=false, audioURL=null, seen=false){
+  const div = document.createElement("div");
+  div.classList.add("message", type);
+  if(isImage){ 
+    div.classList.add("image-message"); 
+    div.innerHTML=`<img src="${content}"><span>${getCurrentTime()}</span>${type==="sent"?'<div class="seen">✔✔ Seen</div>':''}`;
+  } else if(audioURL){ 
+    div.innerHTML=`<audio controls src="${audioURL}"></audio><span>${getCurrentTime()}</span>${type==="sent"?'<div class="seen">✔✔ Seen</div>':''}`;
+  } else{ 
+    div.innerHTML=`${content}<span>${getCurrentTime()}</span>${type==="sent"?'<div class="seen">✔✔ Seen</div>':''}`;
+  }
+  messagesDiv.appendChild(div);
+  messagesDiv.scrollTop = messagesDiv.scrollHeight;
+}
+
+// Send message
+function sendMessage(){
+  const text = messageInput.value.trim();
+  if(!text) return;
+  currentContact.messages.push({type:"sent", content:text, time:getCurrentTime(), seen:true});
+  appendMessage(text,"sent",false,null,true);
+  messageInput.value="";
+  simulateReply(text);
+}
+
+// Simulate reply
+function simulateReply(userText){
+  setTimeout(()=>{
+    const reply = generateReply(userText);
+    currentContact.messages.push({type:"received", content:reply, time:getCurrentTime()});
+    appendMessage(reply,"received");
+  },1000+Math.random()*1500);
+}
+
+// Generate reply logic
+function generateReply(userText){
+  const lower = userText.toLowerCase();
+  const replies = ["That's interesting! 😄","Wow, tell me more!","Haha, I know right!","Sounds good 👍","Really? 🤔","Nice! 🔥","I totally agree.","😂 LOL","Oh no! 😅","Cool! Let's do it."];
+  if(lower.includes("hi")||lower.includes("hello")) return "Hey there! 👋";
+  if(lower.includes("how are you")) return "I'm good, thanks! 😄";
+  if(lower.includes("project")||lower.includes("work")) return "Sounds exciting! 🔥";
+  if(lower.includes("lol")||lower.includes("haha")) return "😂 Haha yes!";
+  return replies[Math.floor(Math.random()*replies.length)];
+}
+
+// Get current time
+function getCurrentTime(){
+  const now = new Date();
+  let h = now.getHours(), m=now.getMinutes();
+  const ampm = h>=12?"PM":"AM";
+  h=h%12||12; m=m<10?"0"+m:m;
+  return `${h}:${m} ${ampm}`;
+}
+
+// Send button
+sendBtn.addEventListener("click", sendMessage);
+messageInput.addEventListener("keypress",e=>{if(e.key==="Enter")sendMessage();});
+
+// Image messages
+imageBtn.addEventListener("click",()=>imageInput.click());
+imageInput.addEventListener("change",()=>{
+  const file = imageInput.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = e=>{
+    currentContact.messages.push({type:"image", content:e.target.result, time:getCurrentTime()});
+    appendMessage(e.target.result,"sent",true);
+    simulateReply("[Image]");
+  };
+  reader.readAsDataURL(file);
+});
+
+// Voice messages
+voiceBtn.addEventListener("click", async ()=>{
+  try{
+    if(!mediaRecorder||mediaRecorder.state==="inactive"){
+      const stream = await navigator.mediaDevices.getUserMedia({audio:true});
+      mediaRecorder = new MediaRecorder(stream);
+      audioChunks=[];
+      mediaRecorder.ondataavailable = e=> audioChunks.push(e.data);
+      mediaRecorder.onstop = ()=>{
+        const audioBlob = new Blob(audioChunks,{type:'audio/webm'});
+        const audioURL = URL.createObjectURL(audioBlob);
+        currentContact.messages.push({type:"audio", url:audioURL, time:getCurrentTime()});
+        appendMessage(null,"sent",false,audioURL,true);
+        simulateReply("[Voice Message]");
+      };
+      mediaRecorder.start();
+      voiceBtn.textContent="⏹️";
+    } else if(mediaRecorder.state==="recording"){
+      mediaRecorder.stop();
+      voiceBtn.textContent="🎤";
+    }
+  }catch(err){alert("Microphone access denied or not supported!"); console.error(err);}
+});
+
+// Navbar slide functionality
+navButtons.forEach(btn=>{
+  btn.addEventListener("click", ()=>{
+    const index = parseInt(btn.dataset.index);
+    slideToSection(index);
+    setActiveNav(index);
+  });
+});
+
+function slideToSection(index){
+  sectionsContainer.style.transform = `translateX(-${index * 100}%)`;
+}
+
+function setActiveNav(index){
+  navButtons.forEach(b => b.classList.remove("active"));
+  navButtons[index].classList.add("active");
+}
+
+// Initialize first contact
+switchContact(currentContact.id);
+</script>
+</body>
+</html>
